@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ST_STEVE – Hover Background Switch</title>
+
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; }
+
+      body{
+        background:#000;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        color:#fff;
+        overflow:hidden;
+      }
+
+      .hero{
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+        overflow: hidden;
+        background: #000;
+      }
+
+      /* задний слой (заполняет экран), размытый */
+      .bg{
+        position:absolute;
+        inset:0;
+        background-size: cover;
+        background-position: 50% 50%;
+        opacity: 0;
+        transition: opacity 520ms ease;
+        will-change: opacity;
+        filter: blur(10px) saturate(1.1) brightness(0.95);
+        transform: scale(1.06);
+      }
+      .bg.is-active{ opacity: 1; }
+
+      /* передний слой (фото целиком, без обрезки) */
+      .fg{
+        position:absolute;
+        inset:0;
+        background-repeat: no-repeat;
+        background-size: contain;
+        background-position: 50% 50%;
+        opacity: 0;
+        transition: opacity 520ms ease;
+        will-change: opacity;
+        filter: drop-shadow(0 18px 60px rgba(0,0,0,0.65));
+      }
+      .fg.is-active{ opacity: 1; }
+
+      /* urls */
+      .bg.bg1, .fg.fg1{ background-image: url("./images/SH1.jpg"); }
+      .bg.bg2, .fg.fg2{ background-image: url("./images/SH2.jpg"); }
+      .bg.bg3, .fg.fg3{ background-image: url("./images/SH3.jpg"); }
+      .bg.bg4, .fg.fg4{ background-image: url("./images/SH4.jpg"); }
+
+      /* виньетка */
+      .vignette{
+        position:absolute;
+        inset:0;
+        z-index: 3;
+        pointer-events:none;
+        background:
+          radial-gradient(1200px 700px at 50% 35%, rgba(0,0,0,0.05), rgba(0,0,0,0.70));
+      }
+
+      /* Reveal — подсветка внутри маски (по верхнему слою, чтобы было заметно) */
+      .reveal{
+        position:absolute;
+        inset:0;
+        z-index: 4;
+        pointer-events:none;
+
+        opacity: 0;
+        transition: opacity 0.35s ease;
+
+        mask-image: radial-gradient(circle 560px at var(--x) var(--y),
+          rgba(255,255,255,1) 0%,
+          rgba(255,255,255,0.65) 42%,
+          transparent 72%);
+
+        -webkit-mask-image: radial-gradient(circle 560px at var(--x) var(--y),
+          rgba(255,255,255,1) 0%,
+          rgba(255,255,255,0.65) 42%,
+          transparent 72%);
+      }
+      .reveal.active{ opacity: 1; }
+
+      .reveal::before{
+        content:"";
+        position:absolute;
+        inset:0;
+        background-image: var(--activeBg);
+        background-repeat: no-repeat;
+        background-size: contain;
+        background-position: 50% 50%;
+        filter: saturate(1.45) contrast(1.2) brightness(1.12);
+      }
+
+      .reveal::after{
+        content:"";
+        position:absolute;
+        inset:0;
+        background: radial-gradient(800px 500px at var(--x) var(--y),
+          rgba(255, 30, 30, 0.14),
+          rgba(0,0,0,0) 60%);
+        mix-blend-mode: screen;
+        opacity: 0.9;
+      }
+
+      /* UI */
+      .top-right-tag{
+        position: absolute;
+        top: 18px;
+        right: 22px;
+        z-index: 10;
+
+        color: #ff2a2a;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        font-size: 44px;
+        text-transform: uppercase;
+
+        text-shadow: 0 0 14px rgba(179,0,0,0.75), 0 0 34px rgba(179,0,0,0.45);
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.25);
+        backdrop-filter: blur(2px);
+
+        user-select: none;
+        pointer-events: none;
+      }
+
+      .counter{
+        position:absolute;
+        top: 18px;
+        left: 20px;
+        z-index: 10;
+        font-size: 14px;
+        letter-spacing: 0.2em;
+        opacity: 0.9;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.25);
+        backdrop-filter: blur(2px);
+        user-select:none;
+        pointer-events:none;
+      }
+
+      .left{
+        position: absolute;
+        bottom: 44px;
+        left: 44px;
+        z-index: 10;
+      }
+
+      .left h1{
+        font-size: 66px;
+        color: #ff2a2a;
+        text-shadow: 0 0 8px rgba(179,0,0,0.6), 0 0 18px rgba(179,0,0,0.4);
+        line-height: 0.95;
+      }
+
+      @media (max-width: 900px){
+        .left{ left: 16px; bottom: 16px; }
+        .left h1{ font-size: 44px; }
+        .top-right-tag{ font-size: 22px; right: 14px; top: 12px; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="hero" id="hero">
+      <div class="bg bg1 is-active"></div>
+      <div class="bg bg2"></div>
+      <div class="bg bg3"></div>
+      <div class="bg bg4"></div>
+
+      <div class="fg fg1 is-active"></div>
+      <div class="fg fg2"></div>
+      <div class="fg fg3"></div>
+      <div class="fg fg4"></div>
+
+      <div class="vignette"></div>
+
+      <div class="top-right-tag">STRANGER THINGS</div>
+      <div class="counter" id="counter">01 / 04</div>
+
+      <div class="left">
+        <h1>STEVE<br>HARRINGTON</h1>
+      </div>
+
+      <div class="reveal" id="reveal"></div>
+    </div>
+
+    <script>
+      const hero = document.getElementById('hero');
+      const reveal = document.getElementById('reveal');
+      const counter = document.getElementById('counter');
+
+      const bgs = Array.from(document.querySelectorAll('.bg'));
+      const fgs = Array.from(document.querySelectorAll('.fg'));
+
+      const BG_URLS = [
+        './images/SH1.jpg',
+        './images/SH2.jpg',
+        './images/SH3.jpg',
+        './images/SH4.jpg'
+      ];
+
+      let mouseX = 0, mouseY = 0;
+      let x = 0, y = 0;
+      let visible = false;
+      let activeIndex = 0;
+
+      function syncReveal(){
+        hero.style.setProperty('--activeBg', `url("${BG_URLS[activeIndex]}")`);
+      }
+      syncReveal();
+
+      function setActive(idx){
+        if (idx === activeIndex) return;
+        activeIndex = idx;
+
+        bgs.forEach((el, i) => el.classList.toggle('is-active', i === activeIndex));
+        fgs.forEach((el, i) => el.classList.toggle('is-active', i === activeIndex));
+
+        const n = String(activeIndex + 1).padStart(2, '0');
+        counter.textContent = `${n} / 04`;
+
+        syncReveal();
+      }
+
+      function animate() {
+        x += (mouseX - x) * 0.06;
+        y += (mouseY - y) * 0.06;
+
+        reveal.style.setProperty('--x', `${x}px`);
+        reveal.style.setProperty('--y', `${y}px`);
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+
+      hero.addEventListener('mousemove', (e) => {
+        const rect = hero.getBoundingClientRect();
+        mouseX = e.clientX - rect.left;
+        mouseY = e.clientY - rect.top;
+
+        const t = Math.min(0.9999, Math.max(0, mouseX / rect.width));
+        const idx = Math.floor(t * 4);
+        setActive(idx);
+
+        if (!visible) {
+          visible = true;
+          reveal.classList.add('active');
+        }
+      });
+
+      hero.addEventListener('mouseleave', () => {
+        visible = false;
+        reveal.classList.remove('active');
+      });
+    </script>
+  </body>
+</html>
